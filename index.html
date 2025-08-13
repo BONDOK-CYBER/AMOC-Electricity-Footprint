@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Electricity Footprint per Person – AMOC – BY M. ABD ELSALAM</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --brand:#e11d48; /* accent */
+      --ok:#16a34a;
+      --warn:#f59e0b;
+      --high:#dc2626;
+    }
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      margin:0; padding:24px;
+      background:#f6f7fb; color:#111827;
+    }
+    .card{
+      max-width:720px; margin:auto; background:#fff;
+      border-radius:16px; padding:24px; box-shadow:0 8px 28px rgba(0,0,0,.08);
+    }
+    .banner{display:block;margin:0 auto 12px auto;max-width:360px;width:90%;height:auto}
+    h1{margin:.2rem 0 1rem 0; text-align:center; color:#111827; font-size:1.35rem}
+    .sub{margin:-6px 0 18px 0; text-align:center; color:#6b7280}
+    label{display:block; margin:10px 0 6px; font-weight:600}
+    input{
+      width:100%; padding:10px 12px; border:1px solid #e5e7eb;
+      border-radius:10px; font-size:1rem; background:#fff;
+    }
+    input[readonly]{background:#f3f4f6}
+    button{
+      width:100%; margin-top:14px; padding:12px; font-weight:700;
+      border:0; border-radius:12px; background:var(--brand); color:white; cursor:pointer;
+    }
+    .result{margin-top:18px; line-height:1.5}
+    .badge{
+      display:inline-block; padding:4px 10px; border-radius:999px; font-size:.85rem; font-weight:700;
+      color:#fff; margin-left:6px;
+    }
+    .good{background:var(--ok)}
+    .marginal{background:var(--warn)}
+    .high{background:var(--high)}
+    .muted{color:#6b7280}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    @media (max-width:560px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="el.PNG" alt="Electricity of person footprints – AMOC" class="banner" />
+    <h1>Electricity Footprint for a Person (AMOC)</h1>
+    <div class="sub">Simple calculator for kWh, CO₂, and trees to offset</div>
+
+    <label for="billLE">Total home electricity bill (LE / month)</label>
+    <input type="number" id="billLE" placeholder="e.g., 360" min="0" step="0.01" />
+
+    <label for="numPeople">Number of people in the home</label>
+    <input type="number" id="numPeople" placeholder="e.g., 3" min="1" step="1" />
+
+    <div class="grid">
+      <div>
+        <label for="kwhOutput">Total home electricity (kWh / month)</label>
+        <input type="number" id="kwhOutput" placeholder="Auto-calculated" readonly />
+      </div>
+      <div>
+        <label for="perPersonKwh">Per person (kWh / month)</label>
+        <input type="number" id="perPersonKwh" placeholder="Auto-calculated" readonly />
+      </div>
+    </div>
+
+    <button onclick="calculateFootprint()">Calculate</button>
+    <div class="result" id="output" aria-live="polite"></div>
+    <div class="muted">Assumptions: tariff = 1.55 LE/kWh; reference = 120 kWh/person/month; emissions factor = 0.5 kg CO₂/kWh; 80 trees per ton CO₂.</div>
+  </div>
+
+  <script>
+    function classifyByReference(kwhPerPerson, ref){
+      if (kwhPerPerson <= ref) return {label: "Good", cls:"good"};
+      if (kwhPerPerson <= ref + 50) return {label: "Marginal", cls:"marginal"};
+      return {label: "High", cls:"high"};
+    }
+
+    function calculateFootprint(){
+      const billLE = parseFloat(document.getElementById("billLE").value);
+      const numPeople = parseFloat(document.getElementById("numPeople").value);
+
+      const RATE_LE_PER_KWH = 1.55;
+      const REFERENCE_KWH = 120; // Updated reference
+      const FACTOR_KG_PER_KWH = 0.5;
+      const TREES_PER_TON = 80;
+
+      const out = document.getElementById("output");
+
+      if (isNaN(billLE) || isNaN(numPeople) || numPeople <= 0){
+        out.innerHTML = "⚠️ Please enter valid numbers for both fields.";
+        return;
+      }
+
+      const totalKWh = billLE / RATE_LE_PER_KWH;
+      const personalKWh = totalKWh / numPeople;
+
+      document.getElementById("kwhOutput").value = totalKWh.toFixed(1);
+      document.getElementById("perPersonKwh").value = personalKWh.toFixed(1);
+
+      const monthlyCO2kg = personalKWh * FACTOR_KG_PER_KWH;
+      const yearlyCO2kg  = monthlyCO2kg * 12;
+      const treesNeeded  = (yearlyCO2kg / 1000) * TREES_PER_TON;
+
+      const category = classifyByReference(personalKWh, REFERENCE_KWH);
+
+      out.innerHTML = `
+        <div>
+          <strong>Status:</strong>
+          <span class="badge ${category.cls}">${category.label}</span>
+          🌳 Trees to offset yearly CO₂: <strong>${treesNeeded.toFixed(0)} trees</strong>
+        </div>
+        <br>
+        <div><strong>Total Home Usage:</strong> ${totalKWh.toFixed(1)} kWh / month</div>
+        <div><strong>Your Usage:</strong> ${personalKWh.toFixed(1)} kWh / person / month
+          (reference ${REFERENCE_KWH} kWh)</div>
+        <br>
+        <div><strong>CO₂ per person:</strong> ${monthlyCO2kg.toFixed(1)} kg / month,
+          ${yearlyCO2kg.toFixed(0)} kg / year</div>
+        <div><strong>Trees to offset yearly CO₂:</strong> ${treesNeeded.toFixed(0)} trees
+          (80 trees ≈ 1 ton CO₂)</div>
+      `;
+    }
+  </script>
+</body>
+</html>
